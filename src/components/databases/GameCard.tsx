@@ -50,7 +50,7 @@ function GameCard({
                   navigate({ to: "/" });
                 }}
               >
-                <IconZoomCheck size="1.2rem" stroke={1.5} />
+                <IconZoomCheck size={19} stroke={1.5} />
               </ActionIcon>
             </Tooltip>
 
@@ -62,7 +62,7 @@ function GameCard({
                   commands.deleteDbGame(file, game.id).then(() => mutate());
                 }}
               >
-                <IconTrash size="1.2rem" stroke={1.5} />
+                <IconTrash size={19} stroke={1.5} />
               </ActionIcon>
             </Tooltip>
           </Group>

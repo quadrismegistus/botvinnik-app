@@ -41,7 +41,7 @@ function FileInfo({
                 })
               }
             >
-              <IconReload size="1rem" />
+              <IconReload size={16} />
             </ActionIcon>
           </Tooltip>
         </Group>

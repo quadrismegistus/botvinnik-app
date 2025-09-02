@@ -41,7 +41,7 @@ import type { SyncStorage } from "jotai/vanilla/utils/atomWithStorage";
 import type { ReviewLog } from "ts-fsrs";
 import { z } from "zod";
 import type { Session } from "../utils/session";
-import { createZodStorage, createAsyncZodStorage, dataStoreStorage, hybridDataStoreStorage } from "./utils";
+import { createZodStorage, createAsyncZodStorage, dataStoreStorage, hybridDataStoreStorage, diagnoseStorageIssues } from "./utils";
 import type { BestMoves } from "@/bindings";
 
 export const lastMovedAtom = atom<string | null>(null);
@@ -710,7 +710,7 @@ export const tabEngineSettingsFamily = atomFamily(
     }>({
       enabled: false,
       settings: mergedDefaultSettings,
-      go: defaultGo || ({ t: "Depth", c: 24 } as any),
+      go: defaultGo || ({ t: "Depth", c: 20 } as any),
       synced: true,
       allMoves: true,
       useCache: false,
@@ -782,3 +782,38 @@ export const historyAtom = atomWithStorage<HistoryEntry[]>(
   [],
   createAsyncZodStorage(z.array(z.any()), dataStoreStorage) as any,
 );
+
+// Global diagnostic function for troubleshooting storage issues
+if (typeof window !== 'undefined') {
+  (window as any).diagnoseBotvinnikStorage = async () => {
+    console.log('🔍 Diagnosing Botvinnik storage...');
+    const diagnosis = await diagnoseStorageIssues();
+    console.log('📊 Storage Diagnosis Results:', diagnosis);
+    
+    if (!diagnosis.indexedDBAvailable) {
+      console.warn('⚠️ IndexedDB is not available. Game history may not persist properly.');
+    }
+    if (!diagnosis.localStorageAvailable) {
+      console.warn('⚠️ localStorage is not available. Fallback storage unavailable.');
+    }
+    if (!diagnosis.dataStoreLoaded) {
+      console.warn('⚠️ DataStore library failed to load. Using fallback storage.');
+    }
+    if (diagnosis.quotaInfo) {
+      const usedMB = Math.round((diagnosis.quotaInfo.usage || 0) / 1024 / 1024 * 100) / 100;
+      const quotaMB = Math.round((diagnosis.quotaInfo.quota || 0) / 1024 / 1024 * 100) / 100;
+      console.log(`💾 Storage usage: ${usedMB}MB / ${quotaMB}MB`);
+      
+      if (diagnosis.quotaInfo.usage && diagnosis.quotaInfo.quota) {
+        const usagePercent = (diagnosis.quotaInfo.usage / diagnosis.quotaInfo.quota) * 100;
+        if (usagePercent > 80) {
+          console.warn('⚠️ Storage quota is over 80% full. This may cause save failures.');
+        }
+      }
+    }
+    
+    return diagnosis;
+  };
+  
+  console.log('💡 Run diagnoseBotvinnikStorage() in console to check storage health');
+}

@@ -32,7 +32,7 @@ function NavbarLink({ url, icon: Icon, label }: NavbarLinkProps) {
           [classes.active]: matcesRoute({ to: url, fuzzy: true }),
         })}
       >
-        <Icon size="1.5rem" stroke={1.5} />
+        <Icon size={24} stroke={1.5} />
       </Link>
     </Tooltip>
   );

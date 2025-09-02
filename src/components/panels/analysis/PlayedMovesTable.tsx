@@ -341,6 +341,8 @@ function PlayedMovesTable({ color }: { color: PlayedColor }) {
     pagination: false,
     suppressHorizontalScroll: true,
     suppressMovableColumns: false,
+    // Set initial sort by move number descending
+    sortingOrder: ['desc', 'asc'],
     getRowId: (params) => {
       const d: any = params.data as any;
       const idNum = d?.moveNumber ?? "";
@@ -348,6 +350,7 @@ function PlayedMovesTable({ color }: { color: PlayedColor }) {
     },
     defaultColDef: { sortable: true, resizable: true, cellStyle: { padding: '0 6px' } },
     columnDefs: [
+      { headerName: '#', field: 'moveNumber', width: 50, cellRenderer: NumberCellRenderer, sortable: true, sort: 'desc', sortIndex: 0 },
       { headerName: 'Move', field: 'san', width: 90, cellRenderer: CombinedMoveCellRenderer, pinned: 'left', valueGetter: (p: any) => p.data?.san || p.data?.move || '' },
       { headerName: 'Rank', field: 'rank', width: 60, cellRenderer: NumberCellRenderer, sortable: true },
       { headerName: 'Eval', field: 'score', width: 80, cellRenderer: ScoreCellRenderer, sortable: true },

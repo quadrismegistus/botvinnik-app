@@ -116,14 +116,14 @@ function FilesPage() {
           <Group>
             <Input
               style={{ flexGrow: 1 }}
-              rightSection={<IconSearch size="1rem" />}
+              rightSection={<IconSearch size={16} />}
               placeholder={t("Files.Search")}
               value={search}
               onChange={(e) => setSearch(e.currentTarget.value)}
             />
             <Button
               size="xs"
-              leftSection={<IconPlus size="1rem" />}
+              leftSection={<IconPlus size={16} />}
               onClick={() => toggleCreateModal()}
             >
               {t("Common.Create")}
@@ -132,7 +132,7 @@ function FilesPage() {
               size="xs"
               color="red"
               disabled={!selected}
-              leftSection={<IconX size="1rem" />}
+              leftSection={<IconX size={16} />}
               onClick={() => toggleDeleteModal()}
             >
               {t("Common.Delete")}

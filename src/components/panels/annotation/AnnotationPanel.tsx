@@ -90,7 +90,7 @@ function AnnotationPanel() {
                 transform: showMoreSymbols ? "rotate(180deg)" : "rotate(0deg)",
               }}
             >
-              <IconChevronDown size="1rem" />
+              <IconChevronDown size={16} />
             </ActionIcon>
           }
         />

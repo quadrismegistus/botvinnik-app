@@ -91,31 +91,31 @@ export default function Page() {
   return (
     <Tabs defaultValue="board" orientation="vertical" h="100%">
       <Tabs.List>
-        <Tabs.Tab value="board" leftSection={<IconChess size="1rem" />}>
+        <Tabs.Tab value="board" leftSection={<IconChess size={16} />}>
           {t("Settings.Board")}
         </Tabs.Tab>
-        <Tabs.Tab value="inputs" leftSection={<IconMouse size="1rem" />}>
+        <Tabs.Tab value="inputs" leftSection={<IconMouse size={16} />}>
           {t("Settings.Inputs")}
         </Tabs.Tab>
-        <Tabs.Tab value="report" leftSection={<IconBook size="1rem" />}>
+        <Tabs.Tab value="report" leftSection={<IconBook size={16} />}>
           {t("Settings.OpeningReport")}
         </Tabs.Tab>
-        <Tabs.Tab value="anarchy" leftSection={<IconFlag size="1rem" />}>
+        <Tabs.Tab value="anarchy" leftSection={<IconFlag size={16} />}>
           {t("Settings.Anarchy")}
         </Tabs.Tab>
-        <Tabs.Tab value="appearance" leftSection={<IconBrush size="1rem" />}>
+        <Tabs.Tab value="appearance" leftSection={<IconBrush size={16} />}>
           {t("Settings.Appearance")}
         </Tabs.Tab>
-        <Tabs.Tab value="sound" leftSection={<IconVolume size="1rem" />}>
+        <Tabs.Tab value="sound" leftSection={<IconVolume size={16} />}>
           {t("Settings.Sound")}
         </Tabs.Tab>
-        <Tabs.Tab value="keybinds" leftSection={<IconKeyboard size="1rem" />}>
+        <Tabs.Tab value="keybinds" leftSection={<IconKeyboard size={16} />}>
           {t("Settings.Keybinds")}
         </Tabs.Tab>
-        <Tabs.Tab value="directories" leftSection={<IconFolder size="1rem" />}>
+        <Tabs.Tab value="directories" leftSection={<IconFolder size={16} />}>
           {t("Settings.Directories")}
         </Tabs.Tab>
-        <Tabs.Tab value="analysis" leftSection={<IconCpu size="1rem" />}>
+        <Tabs.Tab value="analysis" leftSection={<IconCpu size={16} />}>
           Analysis
         </Tabs.Tab>
       </Tabs.List>
@@ -690,7 +690,7 @@ export default function Page() {
                 </Text>
                 <Tooltip label="Reset">
                   <ActionIcon onClick={() => setKeyMap(RESET)}>
-                    <IconReload size="1rem" />
+                    <IconReload size={16} />
                   </ActionIcon>
                 </Tooltip>
               </Group>

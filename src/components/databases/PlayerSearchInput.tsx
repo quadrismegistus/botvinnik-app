@@ -62,7 +62,7 @@ export function PlayerSearchInput({
       data={data.map((player) => player.name!)}
       onChange={handleChange}
       rightSection={rightSection}
-      leftSection={<IconSearch size="1rem" />}
+      leftSection={<IconSearch size={16} />}
       placeholder={label}
     />
   );

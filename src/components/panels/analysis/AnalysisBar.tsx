@@ -1,5 +1,5 @@
 import { memo, useContext, useMemo, useState, useEffect } from "react";
-import { Box, Group, Paper, Progress, Text, Tabs, useMantineTheme } from "@mantine/core";
+import { Badge, Box, Group, Paper, Progress, Text, Tabs, useMantineTheme } from "@mantine/core";
 import UnifiedMovesTable from "./UnifiedMovesTable";
 import LinesTree from "./LinesTree";
 import GameNotation from "@/components/common/GameNotation";
@@ -23,6 +23,7 @@ import { Chessground } from "@/chessground/Chessground";
 import { ANNOTATION_INFO, type Annotation } from "@/utils/annotation";
 import { normalizeScore } from "@/utils/score";
 import PlayedMovesTable from "@/components/panels/analysis/PlayedMovesTable";
+import { playedMovesFamily } from "@/state/playedMoves";
 
 function AnalysisBar({ height = 380 }: { height?: number | string }) {
   const theme = useMantineTheme();
@@ -34,6 +35,10 @@ function AnalysisBar({ height = 380 }: { height?: number | string }) {
   const progress = useAtomValue(
     engineProgressFamily({ engine: primary?.name || "", tab: appTab || "" }),
   ) || 0;
+  
+  // Get played moves for both colors to calculate averages
+  const whitePlayedMoves = useAtomValue(playedMovesFamily({ tab: appTab || "", color: "white" }));
+  const blackPlayedMoves = useAtomValue(playedMovesFamily({ tab: appTab || "", color: "black" }));
   // Derive the current depth from the current position only
   const varMap = useAtomValue(
     engineMovesFamily({ engine: primary?.name || "", tab: appTab || "" }),
@@ -78,6 +83,34 @@ function AnalysisBar({ height = 380 }: { height?: number | string }) {
     }
     return maxDepth;
   }, [varMap, rootFen, JSON.stringify(moves), threat]);
+
+  // Calculate averages for played moves
+  const calculateAverages = (playedMoves: typeof whitePlayedMoves) => {
+    if (playedMoves.length === 0) {
+      return { avgEval: undefined, avgPctBest: undefined, avgRank: undefined };
+    }
+    
+    const movesWithScore = playedMoves.filter(move => move.score && typeof (move.score as any)?.value === 'number');
+    const movesWithPctBest = playedMoves.filter(move => typeof move.pctBest === 'number');
+    const movesWithRank = playedMoves.filter(move => typeof move.rank === 'number');
+    
+    const avgEval = movesWithScore.length > 0 
+      ? movesWithScore.reduce((sum, move) => sum + normalizeScore((move.score as any).value, 'white'), 0) / movesWithScore.length / 100
+      : undefined;
+    
+    const avgPctBest = movesWithPctBest.length > 0
+      ? movesWithPctBest.reduce((sum, move) => sum + move.pctBest!, 0) / movesWithPctBest.length
+      : undefined;
+    
+    const avgRank = movesWithRank.length > 0
+      ? movesWithRank.reduce((sum, move) => sum + move.rank, 0) / movesWithRank.length
+      : undefined;
+    
+    return { avgEval, avgPctBest, avgRank };
+  };
+
+  const whiteAverages = calculateAverages(whitePlayedMoves);
+  const blackAverages = calculateAverages(blackPlayedMoves);
 
   // Build insight view for previously played move vs best move
   const currentNode = useStore(store, (s) => s.currentNode());
@@ -252,14 +285,38 @@ function AnalysisBar({ height = 380 }: { height?: number | string }) {
           style={{ flex: 1, minHeight: 0, overflow: "hidden" }}
         >
           <Box style={{ height: "100%", minHeight: 0, overflow: "hidden", display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Group gap="md">
-              <Text size="sm" c="dimmed">Avg Eval</Text>
-              {/* These aggregates are computed in PlayerPanel; for now, leave placeholders or compute later */}
-              <Text size="sm" fw={600}>—</Text>
-              <Text size="sm" c="dimmed">Avg %Best</Text>
-              <Text size="sm" fw={600}>—</Text>
-              <Text size="sm" c="dimmed">Avg Rank</Text>
-              <Text size="sm" fw={600}>—</Text>
+            <Group gap="md" justify="center">
+              <Group gap="xs">
+                <Text size="xs" c="dimmed">White</Text>
+                <Text size="xs" c="dimmed">Avg Eval:</Text>
+                <Text size="xs" fw={600}>
+                  {whiteAverages.avgEval !== undefined ? `${whiteAverages.avgEval >= 0 ? '+' : ''}${whiteAverages.avgEval.toFixed(2)}` : '—'}
+                </Text>
+                <Text size="xs" c="dimmed">%Best:</Text>
+                <Text size="xs" fw={600}>
+                  {whiteAverages.avgPctBest !== undefined ? `${whiteAverages.avgPctBest.toFixed(1)}%` : '—'}
+                </Text>
+                <Text size="xs" c="dimmed">Rank:</Text>
+                <Text size="xs" fw={600}>
+                  {whiteAverages.avgRank !== undefined ? whiteAverages.avgRank.toFixed(1) : '—'}
+                </Text>
+              </Group>
+              <Text size="xs" c="dimmed">|</Text>
+              <Group gap="xs">
+                <Text size="xs" c="dimmed">Black</Text>
+                <Text size="xs" c="dimmed">Avg Eval:</Text>
+                <Text size="xs" fw={600}>
+                  {blackAverages.avgEval !== undefined ? `${blackAverages.avgEval >= 0 ? '+' : ''}${blackAverages.avgEval.toFixed(2)}` : '—'}
+                </Text>
+                <Text size="xs" c="dimmed">%Best:</Text>
+                <Text size="xs" fw={600}>
+                  {blackAverages.avgPctBest !== undefined ? `${blackAverages.avgPctBest.toFixed(1)}%` : '—'}
+                </Text>
+                <Text size="xs" c="dimmed">Rank:</Text>
+                <Text size="xs" fw={600}>
+                  {blackAverages.avgRank !== undefined ? blackAverages.avgRank.toFixed(1) : '—'}
+                </Text>
+              </Group>
             </Group>
             <Group grow align="stretch" gap="sm" style={{ flex: 1, minHeight: 0 }}>
               <Box style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
@@ -408,7 +465,16 @@ function AnalysisBar({ height = 380 }: { height?: number | string }) {
       </Tabs>
       <Box style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: 4, background: "transparent", zIndex: 1000 }}>
         <Group justify="space-between" gap="xs" mb={2} style={{ padding: "0 8px" }}>
-          <Text size="xs" c="dimmed">{depthHint ? `d${depthHint}` : ""}</Text>
+          <Group gap="xs">
+            <Text size="xs" c="dimmed">{depthHint ? `d${depthHint}` : ""}</Text>
+            <Badge 
+              size="xs" 
+              color={('__TAURI__' in window) ? "teal" : "blue"} 
+              variant="filled"
+            >
+              {('__TAURI__' in window) ? "Desktop" : "Web"}
+            </Badge>
+          </Group>
           <Text size="xs" c="dimmed">{progress ? `${progress}%${depthHint ? ` d${depthHint}` : ""}` : (depthHint ? `d${depthHint}` : "")}</Text>
         </Group>
         <Progress value={progress} size={2} radius={0} color="blue" style={{ height: 2 }} />

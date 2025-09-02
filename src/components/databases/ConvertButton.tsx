@@ -49,9 +49,9 @@ function ConvertButton({
         <Text mb={10}>{t("Common.AddNew")}</Text>
         <Box>
           {loading ? (
-            <Loader variant="dots" size="1.3rem" />
+            <Loader variant="dots" size={20} />
           ) : (
-            <IconPlus size="1.3rem" />
+            <IconPlus size={20} />
           )}
         </Box>
 

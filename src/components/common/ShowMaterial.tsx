@@ -25,19 +25,19 @@ export default function ShowMaterial({
     .exhaustive();
 
   const pawns = [...Array(Math.abs(pieces.p)).keys()].map((i) => (
-    <IconChessFilled size="1.3rem" key={i} />
+    <IconChessFilled size={20} key={i} />
   ));
   const knights = [...Array(Math.abs(pieces.n)).keys()].map((i) => (
-    <IconChessKnightFilled size="1.3rem" key={i} />
+    <IconChessKnightFilled size={20} key={i} />
   ));
   const bishops = [...Array(Math.abs(pieces.b)).keys()].map((i) => (
-    <IconChessBishopFilled size="1.3rem" key={i} />
+    <IconChessBishopFilled size={20} key={i} />
   ));
   const rooks = [...Array(Math.abs(pieces.r)).keys()].map((i) => (
-    <IconChessRookFilled size="1.3rem" key={i} />
+    <IconChessRookFilled size={20} key={i} />
   ));
   const queens = [...Array(Math.abs(pieces.q)).keys()].map((i) => (
-    <IconChessQueenFilled size="1.3rem" key={i} />
+    <IconChessQueenFilled size={20} key={i} />
   ));
 
   return (

@@ -259,7 +259,7 @@ function GameTable({ database }: { database: DatabaseInfo }) {
               style={{ flexGrow: 0 }}
               onClick={() => toggleOpenedSettings()}
             >
-              <IconDotsVertical size="1rem" />
+              <IconDotsVertical size={16} />
             </ActionIcon>
           </Flex>
         }

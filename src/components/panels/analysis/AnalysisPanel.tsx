@@ -113,9 +113,9 @@ function AnalysisPanel() {
                   size="xs"
                   rightSection={
                     allEnabled ? (
-                      <IconPlayerPause size="1rem" />
+                      <IconPlayerPause size={16} />
                     ) : (
-                      <IconChevronsRight size="1rem" />
+                      <IconChevronsRight size={16} />
                     )
                   }
                   variant={allEnabled ? "filled" : "default"}
@@ -226,9 +226,9 @@ function AnalysisPanel() {
                   size="xs"
                   rightSection={
                     allEnabled ? (
-                      <IconPlayerPause size="1rem" />
+                      <IconPlayerPause size={16} />
                     ) : (
-                      <IconChevronsRight size="1rem" />
+                      <IconChevronsRight size={16} />
                     )
                   }
                   variant={allEnabled ? "filled" : "default"}
@@ -243,7 +243,7 @@ function AnalysisPanel() {
                 onClick={() => {
                   navigate({ to: "/engines" });
                 }}
-                leftSection={<IconSettings size="0.875rem" />}
+                leftSection={<IconSettings size={14} />}
               >
                 Manage Engines
               </Button>
@@ -388,9 +388,9 @@ function EngineConfig({
             ml={12}
           >
             {settings.enabled ? (
-              <IconPlayerPause size="1rem" />
+              <IconPlayerPause size={16} />
             ) : (
-              <IconPlayerPlay size="1rem" />
+              <IconPlayerPlay size={16} />
             )}
           </ActionIcon>
         </Stack>
@@ -435,7 +435,7 @@ function EngineConfig({
               mt="auto"
               mb="auto"
             >
-              <IconTargetArrow color={threat ? "red" : undefined} size="1rem" />
+              <IconTargetArrow color={threat ? "red" : undefined} size={16} />
             </ActionIcon>
           </Tooltip>
           <ActionIcon
@@ -444,7 +444,7 @@ function EngineConfig({
             mt="auto"
             mb="auto"
           >
-            <IconSettings size="1rem" />
+            <IconSettings size={16} />
           </ActionIcon>
           <ActionIcon
             size="lg"
@@ -456,7 +456,7 @@ function EngineConfig({
             }}
             {...dragHandleProps}
           >
-            <IconGripVertical size="1rem" />
+            <IconGripVertical size={16} />
           </ActionIcon>
         </ActionIcon.Group>
       </Box>

@@ -683,16 +683,16 @@ function Board({
         <Menu closeOnItemClick={false}>
           <Menu.Target>
             <ActionIcon variant="default" size="lg">
-              <IconDotsVertical size="1.3rem" />
+              <IconDotsVertical size={20} />
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
             <Menu.Item
               leftSection={
                 viewPawnStructure ? (
-                  <IconChessFilled size="1.3rem" />
+                  <IconChessFilled size={20} />
                 ) : (
-                  <IconChess size="1.3rem" />
+                  <IconChess size={20} />
                 )
               }
               onClick={() => setViewPawnStructure(!viewPawnStructure)}
@@ -700,7 +700,7 @@ function Board({
               {t("Board.Action.TogglePawnStructureView")}
             </Menu.Item>
             <Menu.Item
-              leftSection={<IconCamera size="1.3rem" />}
+              leftSection={<IconCamera size={20} />}
               onClick={() => takeSnapshot()}
             >
               {t("Board.Action.TakeSnapshot")}
@@ -725,7 +725,7 @@ function Board({
               size="lg"
               onClick={() => clearShapes()}
             >
-              <IconEraser size="1.3rem" />
+              <IconEraser size={20} />
             </ActionIcon>
           </Tooltip>
         )}
@@ -737,9 +737,9 @@ function Board({
               onClick={() => toggleEditingMode()}
             >
               {editingMode ? (
-                <IconEditOff size="1.3rem" />
+                <IconEditOff size={20} />
               ) : (
-                <IconEdit size="1.3rem" />
+                <IconEdit size={20} />
               )}
             </ActionIcon>
           </Tooltip>
@@ -754,14 +754,14 @@ function Board({
               size="lg"
               variant={dirty && !autoSave ? "outline" : "default"}
             >
-              <IconDeviceFloppy size="1.3rem" />
+              <IconDeviceFloppy size={20} />
             </ActionIcon>
           </Tooltip>
         )}
         {addGame && currentTab?.file && (
           <Tooltip label={t("Board.Action.AddGame")}>
             <ActionIcon variant="default" size="lg" onClick={() => addGame()}>
-              <IconPlus size="1.3rem" />
+              <IconPlus size={20} />
             </ActionIcon>
           </Tooltip>
         )}
@@ -776,7 +776,7 @@ function Board({
               onClick={() => toggleOrientation()}
               onDoubleClick={() => setAutoFlip((v) => !v)}
             >
-              <IconSwitchVertical size="1.3rem" />
+              <IconSwitchVertical size={20} />
             </ActionIcon>
           </Tooltip>
         )}
@@ -977,7 +977,7 @@ function Board({
               >
                 {!evalOpen && (
                   <Center h="100%" w="100%">
-                    <ActionIcon size="1rem" onClick={() => setEvalOpen(true)}>
+                    <ActionIcon size={16} onClick={() => setEvalOpen(true)}>
                       <IconChevronRight />
                     </ActionIcon>
                   </Center>

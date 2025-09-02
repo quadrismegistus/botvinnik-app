@@ -11,6 +11,8 @@ import {
   enableAllAtom,
   currentTabAtom,
 } from "@/state/atoms";
+import { createTab } from "@/utils/tabs";
+import { generateTournamentPairings } from "@/utils/tournament";
 import { getMainLine, getVariationLine } from "@/utils/chess";
 import { positionFromFen } from "@/utils/chessops";
 import { type GameHeaders, treeIteratorMainLine, getNodeAtPath } from "@/utils/treeReducer";
@@ -86,6 +88,7 @@ const playingLayoutAtom = atomWithStorage<PlayingLayoutState>("playingLayoutStat
 
 function BoardGame() {
   const activeTab = useAtomValue(activeTabAtom);
+  const [, setActiveTab] = useAtom(activeTabAtom);
   const currentTab = useAtomValue(currentTabAtom);
   const isAnalysisTab = currentTab?.type === "analysis";
 
@@ -270,15 +273,18 @@ function BoardGame() {
       const ids: string[] = Array.isArray(parsed?.botIds) ? parsed.botIds : [];
       if (ids.length >= 2) {
         setTournamentBotIds(ids);
-        // Build round-robin pairings
-        const pairs: { white: string; black: string }[] = [];
-        for (let i = 0; i < ids.length; i++) {
-          for (let j = i + 1; j < ids.length; j++) {
-            const a = ids[i], b = ids[j];
-            if (Math.random() < 0.5) pairs.push({ white: a, black: b });
-            else pairs.push({ white: b, black: a });
+        
+        // Check if this tab has a specific tournament index
+        const indexRaw = sessionStorage.getItem(`tournament-index-${activeTab}`);
+        if (indexRaw) {
+          const savedIndex = parseInt(indexRaw, 10);
+          if (!isNaN(savedIndex)) {
+            setTournamentIndex(savedIndex);
           }
         }
+        
+        // Build deterministic round-robin pairings
+        const pairs = generateTournamentPairings(ids);
         setTournamentPairings(pairs);
         // Disable arrows during automated play
         setArrowsEnabledOverrideLocal(false);
@@ -321,13 +327,37 @@ function BoardGame() {
   useEffect(() => {
     if (!tournamentPairings) return;
     if (headers.result && headers.result !== "*" && gameState === "gameOver") {
-      setTournamentIndex((i) => i + 1);
-      // Reset position for next game; BotService will start moving
-      setHeaders({ ...headers, result: "*" });
-      setFen(root.fen);
-      setGameState("playing");
+      const nextIndex = tournamentIndex + 1;
+      if (nextIndex < tournamentPairings.length) {
+        // Get the next pairing to create a descriptive tab name
+        const nextPairing = tournamentPairings[nextIndex];
+        const findBot = (id: string) => (Array.isArray(allBots) ? allBots.find((b: any) => b.id === id) : undefined);
+        const whiteBot = findBot(nextPairing.white);
+        const blackBot = findBot(nextPairing.black);
+        const tabName = whiteBot && blackBot 
+          ? `${whiteBot.name} vs. ${blackBot.name}` 
+          : `Tournament Game ${nextIndex + 1}`;
+        
+        // Create a new tab for the next tournament game
+        createTab({
+          tab: { 
+            name: tabName, 
+            type: "play" 
+          },
+          setTabs,
+          setActiveTab,
+        }).then((newTabId) => {
+          // Store tournament data in the new tab's sessionStorage
+          if (tournamentBotIds && newTabId) {
+            sessionStorage.setItem(`tournament-${newTabId}`, JSON.stringify({ botIds: tournamentBotIds }));
+            sessionStorage.setItem(`tournament-index-${newTabId}`, String(nextIndex));
+          }
+        });
+      }
+      // Still update the index for the current tab (for completion tracking)
+      setTournamentIndex(nextIndex);
     }
-  }, [headers.result, gameState, tournamentPairings]);
+  }, [headers.result, gameState, tournamentPairings, tournamentIndex, tournamentBotIds, setTabs, setActiveTab]);
 
   // Update previous move comparison panels
   useEffect(() => {
@@ -784,25 +814,81 @@ function BoardGame() {
         } catch {}
       })();
 
-      pushHistory((prev: any) => [
-        {
-          white: headers.white || "White",
-          black: headers.black || "Black",
-          whiteElo: headers.white_elo as any,
-          blackElo: headers.black_elo as any,
-          result: headers.result as any,
-          whiteAccuracy,
-          blackAccuracy,
-          moves: Number.isFinite(movesCount) ? movesCount : undefined,
-          date: headers.date ? (headers.date as any) : isoNow,
-          time: (headers as any).utc_time || new Date().toLocaleTimeString(),
-          pgn,
-          unifiedMainline: unifiedSnapshot,
-        },
-        ...((Array.isArray(prev) ? prev : []) as any[]),
-      ]);
-    } catch {}
-  }, [headers.result, gameState]);
+      // Retry history saving with exponential backoff to handle temporary failures
+      const saveToHistory = (retryCount = 0): void => {
+        try {
+          pushHistory((prev: any) => [
+            {
+              white: headers.white || "White",
+              black: headers.black || "Black",
+              whiteElo: headers.white_elo as any,
+              blackElo: headers.black_elo as any,
+              result: headers.result as any,
+              whiteAccuracy,
+              blackAccuracy,
+              moves: Number.isFinite(movesCount) ? movesCount : undefined,
+              date: headers.date ? (headers.date as any) : isoNow,
+              time: (headers as any).utc_time || new Date().toLocaleTimeString(),
+              pgn,
+              unifiedMainline: unifiedSnapshot,
+            },
+            ...((Array.isArray(prev) ? prev : []) as any[]),
+          ]);
+          console.info('[BoardGame] Game saved to history successfully:', {
+            white: headers.white,
+            black: headers.black,
+            result: headers.result,
+            tournament: !!tournamentPairings,
+          });
+        } catch (error) {
+          if (retryCount < 3) {
+            const delay = Math.pow(2, retryCount) * 100; // 100ms, 200ms, 400ms
+            console.warn(`[BoardGame] History save attempt ${retryCount + 1} failed, retrying in ${delay}ms:`, error);
+            setTimeout(() => saveToHistory(retryCount + 1), delay);
+          } else {
+            console.error('[BoardGame] Failed to save game to history after all retries:', error);
+            // Try to alert user about the save failure
+            try {
+              if (typeof window !== 'undefined' && window.console) {
+                console.warn('⚠️ Game history may not be properly saved. Check browser storage settings.');
+              }
+            } catch {}
+          }
+        }
+      };
+      
+      saveToHistory();
+    } catch (error) {
+      console.error('[BoardGame] Unexpected error in game history logic:', error);
+    }
+  }, [headers.result, gameState, headers, pushHistory, tournamentPairings]);
+
+  // Function to generate tab name from player names
+  const generateTabName = (whiteName: string | undefined, blackName: string | undefined) => {
+    const white = whiteName || "White";
+    const black = blackName || "Black";
+    if (white === black) {
+      return `${white} vs. ${black} (2)`;
+    }
+    return `${white} vs. ${black}`;
+  };
+
+  // Update tab name when player names change
+  useEffect(() => {
+    if (!activeTab || !headers.white || !headers.black) return;
+    const newTabName = generateTabName(headers.white, headers.black);
+    
+    setTabs((prev) =>
+      prev.map((tab) => {
+        return tab.value === activeTab
+          ? {
+              ...tab,
+              name: newTabName,
+            }
+          : tab;
+      }),
+    );
+  }, [headers.white, headers.black, activeTab, setTabs]);
 
   function decrementTime() {
     if (gameState === "playing") {
@@ -849,16 +935,7 @@ function BoardGame() {
       fen: root.fen,
     });
 
-    setTabs((prev) =>
-      prev.map((tab) => {
-        return tab.value === activeTab
-          ? {
-              ...tab,
-              name: `Player vs. Player`,
-            }
-          : tab;
-      }),
-    );
+    // Tab name will be updated automatically by the useEffect that watches headers.white and headers.black
 
     if (enableAnalysisOnStart) {
       enableAnalysisEngines(true);

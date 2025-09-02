@@ -47,9 +47,9 @@ function EngineBox({
         {engine.image ? (
           <LocalImage src={engine.image} alt={engine.name} h="1.5rem" />
         ) : engine.type !== "local" ? (
-          <IconCloud size="1.5rem" />
+          <IconCloud size={24} />
         ) : (
-          <IconCpu size="1.5rem" />
+          <IconCpu size={24} />
         )}
         <Text lineClamp={1} fz="sm">
           {engine.name}

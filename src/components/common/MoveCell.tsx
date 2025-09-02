@@ -65,7 +65,7 @@ const MoveCell = forwardRef(function MoveCell(
       onClick={props.onClick}
       onContextMenu={props.onContextMenu}
     >
-      {props.isStart && <IconFlag style={{ marginRight: 5 }} size="0.875rem" />}
+      {props.isStart && <IconFlag style={{ marginRight: 5 }} size={14} />}
       {moveNotationType === "symbols" ? addPieceSymbol(props.move) : props.move}
       {props.annotations.join("")}
     </Box>

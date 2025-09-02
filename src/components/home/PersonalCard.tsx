@@ -218,7 +218,7 @@ function PersonalPlayerCard({
                   won={info.won}
                   draw={info.draw}
                   lost={info.lost}
-                  size="2rem"
+                  size={32}
                 />
 
                 <DateChart data_per_month={info.data_per_month} />
@@ -316,7 +316,7 @@ function OpeningsPanel({
                         won={white[1].won}
                         draw={white[1].draw}
                         lost={white[1].lost}
-                        size="1.5rem"
+                        size={24}
                       />
                     </Stack>
                   ) : (
@@ -339,7 +339,7 @@ function OpeningsPanel({
                         won={black[1].won}
                         draw={black[1].draw}
                         lost={black[1].lost}
-                        size="1.5rem"
+                        size={24}
                       />
                     </Stack>
                   ) : (

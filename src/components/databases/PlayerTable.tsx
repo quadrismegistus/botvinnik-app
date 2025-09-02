@@ -106,7 +106,7 @@ function PlayerTable({ database }: { database: SuccessDatabaseInfo }) {
             <TextInput
               style={{ flexGrow: 1 }}
               placeholder="Search player..."
-              leftSection={<IconSearch size="1rem" />}
+              leftSection={<IconSearch size={16} />}
               value={name}
               onChange={(v) => setName(v.currentTarget.value)}
             />
@@ -114,7 +114,7 @@ function PlayerTable({ database }: { database: SuccessDatabaseInfo }) {
               style={{ flexGrow: 0 }}
               onClick={() => setOpen((prev) => !prev)}
             >
-              <IconDotsVertical size="1rem" />
+              <IconDotsVertical size={16} />
             </ActionIcon>
           </Flex>
           <Collapse in={open}>

@@ -157,14 +157,31 @@ function EngineListener({
       tab: activeTab!,
     }),
   );
+  // Debounce re-triggers of native analysis starts
+  const lastStartSigRef = useRef<string>("");
+  const lastStartTsRef = useRef<number>(0);
   useEffect(() => {
-    const isTauri = typeof (globalThis as any).__TAURI__ !== "undefined";
+    // Detect Tauri by checking for __TAURI__ global object
+    const isTauri = typeof window !== "undefined" && '__TAURI__' in window;
+    
+    // Debug logging for this critical detection
+    try {
+      console.info("[ANALYZE] EvalListener detection", { 
+        enabled: settings.enabled, 
+        isTauri, 
+        engineName: engine.name,
+        hasTauriGlobal: typeof window !== "undefined" && '__TAURI__' in window
+      });
+    } catch {}
+    
     if (!settings.enabled) return;
     if (!isTauri) return;
     const unlisten = events.bestMovesPayload.listen(({ payload }) => {
       const ev = payload.bestLines;
+      const enginePath = (engine as any)?.path as (string | undefined);
+      const matchesEngine = payload.engine === engine.name || (enginePath ? payload.engine === enginePath : false);
       if (
-        payload.engine === engine.name &&
+        matchesEngine &&
         payload.tab === activeTab &&
         payload.fen === searchingFen &&
         equal(payload.moves, searchingMoves) &&
@@ -240,7 +257,7 @@ function EngineListener({
 
   // Web-mode streaming: listen for partial WASM updates and mirror the tauri event flow
   useEffect(() => {
-    const isTauri = typeof (globalThis as any).__TAURI__ !== "undefined";
+    const isTauri = typeof window !== "undefined" && '__TAURI__' in window;
     if (!settings.enabled) return;
     if (isTauri) return;
     // Dynamically import to avoid bundling in tauri
@@ -320,8 +337,8 @@ function EngineListener({
       match(engine.type)
         .with(
           "local",
-          () => (fen: string, goMode: GoMode, options: EngineOptions) =>
-            localGetBestMoves(engine as LocalEngine, fen, goMode, options),
+          () => (tab: string, goMode: GoMode, options: EngineOptions) =>
+            localGetBestMoves(engine as LocalEngine, tab, goMode, options),
         )
         .with("chessdb", () => chessdbGetBestMoves)
         .with("lichess", () => lichessGetBestMoves)
@@ -337,8 +354,10 @@ function EngineListener({
             stopEngine(engine, activeTab!);
           }
         } else {
-          // Stop previous engine search for this engine/tab before starting a new one (WASM concurrency guard)
-          if (engine.type === "local") {
+          // Stop previous engine search (only for WASM); native is managed in Rust
+          const isNative = typeof window !== "undefined" && '__TAURI__' in window;
+          const isWasmLocal = engine.type === "local" && typeof (engine as any)?.path === 'string' && (engine as any).path.startsWith?.('wasm:');
+          if (isWasmLocal || !isNative) {
             try { stopEngine(engine, activeTab!); } catch {}
           }
 
@@ -439,6 +458,14 @@ function EngineListener({
             // Run analysis with adjusted MultiPV
             // eslint-disable-next-line no-console
             console.info("[ANALYZE] start", { engine: engine.name, go: settings.go, options: adjustedOptions });
+            // Debounce: avoid restart if same request within 500ms
+            const startSig = JSON.stringify({ tab: activeTab, fen: searchingFen, moves: searchingMoves, go: settings.go, options: adjustedOptions });
+            const nowTs = Date.now();
+            if (startSig === lastStartSigRef.current && nowTs - (lastStartTsRef.current || 0) < 500) {
+              return;
+            }
+            lastStartSigRef.current = startSig;
+            lastStartTsRef.current = nowTs;
             getBestMoves(activeTab!, settings.go, {
               moves: searchingMoves,
               fen: searchingFen,

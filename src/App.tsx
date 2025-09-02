@@ -13,13 +13,15 @@ import { getMatches } from "@tauri-apps/plugin-cli";
 import { attachConsole, info } from "@tauri-apps/plugin-log";
 import { getDefaultStore, useAtom, useAtomValue } from "jotai";
 import { ContextMenuProvider } from "mantine-contextmenu";
-import { useEffect } from "react";
+import { useEffect, startTransition } from "react";
 import { Helmet } from "react-helmet";
 import {
   activeTabAtom,
   enginesAtom,
   persistEnginesAtom,
   fontSizeAtom,
+  autoStartAnalysisAtom,
+  enableAllAtom,
   nativeBarAtom,
   pieceSetAtom,
   primaryColorAtom,
@@ -43,7 +45,7 @@ import "mantine-datatable/styles.css";
 import "@/styles/global.css";
 
 import { commands } from "./bindings";
-import { requiredEngineSettings, saveEngines, type LocalEngine } from "@/utils/engines";
+import { requiredEngineSettings, saveEngines, type LocalEngine, resolveBundledEngine } from "@/utils/engines";
 import { openFile } from "./utils/files";
 
 const colorSchemeManager = localStorageColorSchemeManager({
@@ -66,7 +68,8 @@ const router = createRouter({
   context: {
     loadDirs: async () => {
       const store = getDefaultStore();
-      const isTauri = typeof (globalThis as any).__TAURI__ !== "undefined";
+      // Detect Tauri by checking for __TAURI__ global object  
+      const isTauri = '__TAURI__' in window;
       const doc = store.get(storedDocumentDirAtom) || (
         isTauri ? await resolve(await documentDir(), "EnCroissant") : "EnCroissant"
       );
@@ -88,16 +91,27 @@ export default function App() {
   const [, setTabs] = useAtom(tabsAtom);
   const [, setActiveTab] = useAtom(activeTabAtom);
   const [engines, setEngines] = useAtom(enginesAtom);
+  const autoStart = useAtomValue(autoStartAnalysisAtom);
+  const [, enableAll] = useAtom(enableAllAtom);
   const persist = getDefaultStore().get(persistEnginesAtom) as any;
 
   useEffect(() => {
     (async () => {
-      const isTauri = typeof (globalThis as any).__TAURI__ !== "undefined";
+      // Detect Tauri by checking for __TAURI__ global object
+      const isTauri = '__TAURI__' in window;
+      
+      // Debug logging for platform detection
+      try {
+        console.info(`[APP] Platform detection - isTauri: ${isTauri}, hasTauriGlobal: ${'__TAURI__' in window}`);
+      } catch {}
+      
       let detach: () => void = () => {};
       if (isTauri) {
         try { await commands.closeSplashscreen(); } catch {}
         try { detach = await attachConsole(); } catch {}
-        try { info("React app started successfully"); } catch {}
+        try { info("React app started successfully (desktop)"); } catch {}
+      } else {
+        try { console.info("React app started successfully (web)"); } catch {}
       }
 
       // Ensure a default WASM engine is present in all environments
@@ -113,7 +127,7 @@ export default function App() {
             path: "wasm:stockfish-17.1",
             image: "",
             elo: 3500,
-            loaded: true,
+            loaded: !isTauri, // in desktop, keep disabled by default if native is available
             settings: [
               { name: "MultiPV", value: 5 },
               { name: "Threads", value: 1 },
@@ -127,6 +141,40 @@ export default function App() {
       } catch {}
 
       if (isTauri) {
+        // Try to add bundled native Stockfish and enable it by default.
+        // Also migrate persisted WASM engine to be disabled in desktop.
+        try {
+          const nativeEngine = await resolveBundledEngine();
+          if (nativeEngine) {
+            try { info(`[ENGINE] resolved native engine path: ${nativeEngine.path}`); } catch {}
+            let updated = [...engines];
+            const hasNative = updated.some((e: any) => (e as any).path === nativeEngine.path);
+            // Ensure WASM engine is disabled by default in desktop
+            updated = updated.map((e: any) =>
+              (e?.path?.startsWith?.("wasm:") || String(e?.name || "").includes("WASM"))
+                ? { ...e, loaded: false }
+                : e,
+            );
+            if (!hasNative) {
+              updated.push(nativeEngine);
+            } else {
+              // Ensure native is enabled
+              updated = updated.map((e: any) =>
+                (e as any).path === nativeEngine.path ? { ...e, loaded: true } : e,
+              );
+            }
+            setEngines(updated);
+            try { await (persist as any)(updated as any); } catch {}
+
+            // Auto-enable engines for analysis in desktop mode
+            try {
+              if (autoStart) startTransition(() => enableAll(true));
+            } catch {}
+          } else {
+            try { info("[ENGINE] native engine not found; staying on WASM"); } catch {}
+          }
+        } catch {}
+
         try {
           const matches = await getMatches();
           if (matches.args.file.occurrences > 0) {

@@ -1,4 +1,4 @@
-import { Box, Button, Center, Group, Image, Menu, Text } from "@mantine/core";
+import { Badge, Box, Button, Center, Group, Image, Menu, Text } from "@mantine/core";
 import * as classes from "./TopBar.css";
 
 import { useColorScheme } from "@mantine/hooks";
@@ -65,6 +65,8 @@ type MenuGroup = {
 
 function TopBar({ menuActions }: { menuActions: MenuGroup[] }) {
   const colorScheme = useColorScheme();
+  // Detect Tauri by checking for __TAURI__ global object
+  const isDesktop = '__TAURI__' in window;
 
   return (
     <>
@@ -122,6 +124,7 @@ function TopBar({ menuActions }: { menuActions: MenuGroup[] }) {
                 </Menu>
               ))}
             </Group>
+
           </Group>
         </Box>
         <Box h={35}>

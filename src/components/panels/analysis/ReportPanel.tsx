@@ -66,7 +66,7 @@ function ReportPanel() {
               id={`report_${activeTab}`}
               redoable
               disabled={root.children.length === 0}
-              leftIcon={<IconZoomCheck size="0.875rem" />}
+              leftIcon={<IconZoomCheck size={14} />}
               onClick={() => toggleReportingMode()}
               initInstalled={false}
               progressEvent={events.reportProgress}

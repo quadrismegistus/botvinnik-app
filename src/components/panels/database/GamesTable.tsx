@@ -48,7 +48,7 @@ function GamesTable({
                 navigate({ to: "/" });
               }}
             >
-              <IconEye size="1rem" stroke={1.5} />
+              <IconEye size={16} stroke={1.5} />
             </ActionIcon>
           ),
         },

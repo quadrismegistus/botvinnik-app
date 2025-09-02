@@ -171,7 +171,7 @@ function EngineSettingsForm({
                     }));
                   }}
                 >
-                  <IconPlayerStopFilled size="1rem" />
+                  <IconPlayerStopFilled size={16} />
                 </ActionIcon>
               </Tooltip>
             )}

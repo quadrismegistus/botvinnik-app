@@ -220,6 +220,12 @@ fn main() {
 
             specta_builder.mount_events(app);
 
+            // Auto-open DevTools in debug builds to surface console by default
+            #[cfg(debug_assertions)]
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.open_devtools();
+            }
+
             #[cfg(desktop)]
             app.handle().plugin(tauri_plugin_cli::init())?;
 
@@ -274,6 +280,24 @@ fn get_bundled_stockfish_path(app: tauri::AppHandle) -> Result<String, crate::er
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     return Err(crate::error::Error::NoMatchFound);
 
-    let full = resource_dir.join(relative);
-    Ok(full.to_string_lossy().to_string())
+    let full = resource_dir.join(&relative);
+    if full.exists() {
+        return Ok(full.to_string_lossy().to_string());
+    }
+
+    // Development fallback: use path inside the repo (src-tauri/resources/engines/...)
+    // This helps during `tauri dev` where resources may not yet be packaged to resource_dir
+    let dev_root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let dev_full = dev_root.join(&relative);
+    if dev_full.exists() {
+        return Ok(dev_full.to_string_lossy().to_string());
+    }
+
+    // Additional explicit dev fallback when current_dir is project root
+    let explicit_dev_full = dev_root.join("src-tauri").join(&relative);
+    if explicit_dev_full.exists() {
+        return Ok(explicit_dev_full.to_string_lossy().to_string());
+    }
+
+    Err(crate::error::Error::NoMatchFound)
 }

@@ -103,7 +103,7 @@ function TournamentTable({ database }: { database: DatabaseInfo }) {
           <TextInput
             style={{ flexGrow: 1 }}
             placeholder="Search tournament..."
-            leftSection={<IconSearch size="1rem" />}
+            leftSection={<IconSearch size={16} />}
             value={name}
             onChange={(v) => setName(v.currentTarget.value)}
           />

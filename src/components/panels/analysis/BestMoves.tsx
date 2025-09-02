@@ -178,9 +178,9 @@ function BestMovesComponent({
             ml={12}
           >
             {settings.enabled ? (
-              <IconPlayerPause size="1rem" />
+              <IconPlayerPause size={16} />
             ) : (
-              <IconPlayerPlay size="1rem" />
+              <IconPlayerPlay size={16} />
             )}
           </ActionIcon>
         </Stack>
@@ -204,7 +204,7 @@ function BestMovesComponent({
               mt="auto"
               mb="auto"
             >
-              <IconTargetArrow color={threat ? "red" : undefined} size="1rem" />
+              <IconTargetArrow color={threat ? "red" : undefined} size={16} />
             </ActionIcon>
           </Tooltip>
           <ActionIcon
@@ -213,7 +213,7 @@ function BestMovesComponent({
             mt="auto"
             mb="auto"
           >
-            <IconSettings size="1rem" />
+            <IconSettings size={16} />
           </ActionIcon>
           <ActionIcon
             size="lg"
@@ -225,7 +225,7 @@ function BestMovesComponent({
             }}
             {...dragHandleProps}
           >
-            <IconGripVertical size="1rem" />
+            <IconGripVertical size={16} />
           </ActionIcon>
         </ActionIcon.Group>
       </Box>
@@ -371,7 +371,7 @@ function EngineTop({
           <>
             <Stack align="center" gap={0}>
               <Text
-                size="0.7rem"
+                size={11}
                 tt="uppercase"
                 fw={700}
                 className={classes.subtitle}
@@ -384,7 +384,7 @@ function EngineTop({
             </Stack>
             <Stack align="center" gap={0}>
               <Text
-                size="0.7rem"
+                size={11}
                 tt="uppercase"
                 fw={700}
                 className={classes.subtitle}

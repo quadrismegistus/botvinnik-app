@@ -84,10 +84,10 @@ export default function LogsPanel() {
       <Group grow>
         <ActionIcon.Group style={{ flexGrow: 0 }}>
           <ActionIcon size="lg" variant="default" onClick={() => mutate()}>
-            <IconRefresh size="1.3rem" />
+            <IconRefresh size={20} />
           </ActionIcon>
           <ActionIcon size="lg" variant="default" onClick={exportLogs}>
-            <IconFileExport size="1.3rem" />
+            <IconFileExport size={20} />
           </ActionIcon>
         </ActionIcon.Group>
 

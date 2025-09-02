@@ -24,7 +24,7 @@ export default function ThemeButton() {
             value: "light",
             label: (
               <Center>
-                <IconSun size="1rem" stroke={1.5} />
+                <IconSun size={16} stroke={1.5} />
                 <Box ml={10}>{t("Settings.Appearance.Theme.Light")}</Box>
               </Center>
             ),
@@ -33,7 +33,7 @@ export default function ThemeButton() {
             value: "dark",
             label: (
               <Center>
-                <IconMoon size="1rem" stroke={1.5} />
+                <IconMoon size={16} stroke={1.5} />
                 <Box ml={10}>{t("Settings.Appearance.Theme.Dark")}</Box>
               </Center>
             ),

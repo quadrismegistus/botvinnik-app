@@ -58,7 +58,7 @@ export function BoardTab({
                 closeTab(tab.value);
                 e.stopPropagation();
               }}
-              size="0.875rem"
+              size={14}
             >
               <IconX />
             </ActionIcon>
@@ -94,20 +94,20 @@ export function BoardTab({
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Item
-          leftSection={<IconCopy size="0.875rem" />}
+          leftSection={<IconCopy size={14} />}
           onClick={() => duplicateTab(tab.value)}
         >
           Duplicate Tab
         </Menu.Item>
         <Menu.Item
-          leftSection={<IconEdit size="0.875rem" />}
+          leftSection={<IconEdit size={14} />}
           onClick={() => toggleRenaming(true)}
         >
           Rename Tab
         </Menu.Item>
         <Menu.Item
           color="red"
-          leftSection={<IconX size="0.875rem" />}
+          leftSection={<IconX size={14} />}
           onClick={() => closeTab(tab.value)}
         >
           Close Tab

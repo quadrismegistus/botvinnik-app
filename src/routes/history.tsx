@@ -94,7 +94,7 @@ function HistoryPage() {
                 { accessor: "actions", title: "", render: (r) => (
                   <Tooltip label="Download PGN">
                     <ActionIcon variant="subtle" onClick={() => downloadPgn(r)}>
-                      <IconDownload size="1rem" />
+                      <IconDownload size={16} />
                     </ActionIcon>
                   </Tooltip>
                 ) },

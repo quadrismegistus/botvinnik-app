@@ -179,7 +179,7 @@ function MissingMoves({
               <Text>Missing Moves</Text>
               <Tooltip label="Refresh moves">
                 <ActionIcon variant="subtle" onClick={search}>
-                  <IconReload size="1rem" />
+                  <IconReload size={16} />
                 </ActionIcon>
               </Tooltip>
             </Group>

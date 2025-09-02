@@ -191,21 +191,109 @@ export const dataStoreStorage: AsyncStringStorage = {
     try {
       const store = await getDataStoreInstance();
       const value = await store.getItem(key);
-      if (value === undefined || value === null) return null;
+      if (value === undefined || value === null) {
+        // Try localStorage fallback if IndexedDB returns null
+        try {
+          const fallbackValue = localStorage.getItem(key);
+          return fallbackValue;
+        } catch {
+          return null;
+        }
+      }
       return typeof value === "string" ? value : JSON.stringify(value);
-    } catch {
-      return null;
+    } catch (error) {
+      console.warn('[dataStoreStorage] Failed to read from IndexedDB:', error);
+      // Fallback to localStorage on failure
+      try {
+        const fallbackValue = localStorage.getItem(key);
+        return fallbackValue;
+      } catch {
+        return null;
+      }
     }
   },
   async setItem(key, newValue) {
-    const store = await getDataStoreInstance();
-    await store.setItem(key, newValue);
+    try {
+      const store = await getDataStoreInstance();
+      await store.setItem(key, newValue);
+    } catch (error) {
+      console.warn('[dataStoreStorage] Failed to save to IndexedDB:', error);
+      // Fallback to localStorage on failure
+      try {
+        localStorage.setItem(key, newValue);
+      } catch (fallbackError) {
+        console.error('[dataStoreStorage] Fallback to localStorage also failed:', fallbackError);
+        throw fallbackError;
+      }
+    }
   },
   async removeItem(key) {
-    const store = await getDataStoreInstance();
-    await store.removeItem(key);
+    try {
+      const store = await getDataStoreInstance();
+      await store.removeItem(key);
+    } catch (error) {
+      console.warn('[dataStoreStorage] Failed to remove from IndexedDB:', error);
+      // Fallback to localStorage on failure
+      try {
+        localStorage.removeItem(key);
+      } catch (fallbackError) {
+        console.error('[dataStoreStorage] Fallback removal from localStorage also failed:', fallbackError);
+        throw fallbackError;
+      }
+    }
   },
 };
+
+// Storage diagnostics to help troubleshoot issues
+export async function diagnoseStorageIssues(): Promise<{ 
+  indexedDBAvailable: boolean; 
+  localStorageAvailable: boolean; 
+  dataStoreLoaded: boolean;
+  quotaInfo?: any;
+}> {
+  const result = {
+    indexedDBAvailable: false,
+    localStorageAvailable: false,
+    dataStoreLoaded: false,
+    quotaInfo: undefined as any,
+  };
+
+  // Test IndexedDB
+  try {
+    if (typeof window !== 'undefined' && 'indexedDB' in window) {
+      result.indexedDBAvailable = true;
+      
+      // Get quota information if available
+      if ('storage' in navigator && 'estimate' in navigator.storage) {
+        result.quotaInfo = await navigator.storage.estimate();
+      }
+    }
+  } catch (error) {
+    console.warn('[Storage Diagnostics] IndexedDB test failed:', error);
+  }
+
+  // Test localStorage
+  try {
+    if (typeof window !== 'undefined' && 'localStorage' in window) {
+      const testKey = '__storage_test__';
+      localStorage.setItem(testKey, 'test');
+      localStorage.removeItem(testKey);
+      result.localStorageAvailable = true;
+    }
+  } catch (error) {
+    console.warn('[Storage Diagnostics] localStorage test failed:', error);
+  }
+
+  // Test DataStore loading
+  try {
+    await getDataStoreInstance();
+    result.dataStoreLoaded = true;
+  } catch (error) {
+    console.warn('[Storage Diagnostics] DataStore loading failed:', error);
+  }
+
+  return result;
+}
 
 // Async wrapper around localStorage for web fallback
 export const localAsyncStorage: AsyncStringStorage = {

@@ -585,7 +585,7 @@ pub struct PlayersTime {
 #[tauri::command]
 #[specta::specta]
 pub async fn kill_engines(tab: String, state: tauri::State<'_, AppState>) -> Result<(), Error> {
-    info!("Killing all engines for tab: {}", tab);
+    info!("[NATIVE] kill_engines invoked - tab: {}", tab);
     let keys: Vec<_> = state
         .engine_processes
         .iter()
@@ -614,7 +614,7 @@ pub async fn kill_engine(
     tab: String,
     state: tauri::State<'_, AppState>,
 ) -> Result<(), Error> {
-    info!("Killing engine: {} for tab: {}", engine, tab);
+    info!("[NATIVE] kill_engine invoked - engine: {}, tab: {}", engine, tab);
     let key = (tab, engine);
     if let Some(process) = state.engine_processes.get(&key) {
         let mut process = process.lock().await;
@@ -629,7 +629,7 @@ pub async fn stop_engine(
     tab: String,
     state: tauri::State<'_, AppState>,
 ) -> Result<(), Error> {
-    info!("Stopping engine: {} for tab: {}", engine, tab);
+    info!("[NATIVE] stop_engine invoked - engine: {}, tab: {}", engine, tab);
     let key = (tab, engine);
     if let Some(process) = state.engine_processes.get(&key) {
         let mut process = process.lock().await;
@@ -665,6 +665,7 @@ pub async fn get_best_moves(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
 ) -> Result<Option<(f32, Vec<BestMoves>)>, Error> {
+    info!("[NATIVE] get_best_moves invoked - engine: {}, tab: {}, go_mode: {:?}", engine, tab, go_mode);
     let path = PathBuf::from(&engine);
 
     // Create cache key for this analysis request
@@ -737,9 +738,11 @@ pub async fn get_best_moves(
                     if multipv as usize == proc.best_moves.len() + 1 {
                         proc.best_moves.push(best_moves);
                         if multipv == proc.real_multipv {
+                            // Always emit very shallow depths (<= 2) immediately for fast bots
+                            let allow_immediate = cur_depth <= 2;
                             if proc.best_moves.iter().all(|x| x.depth == cur_depth)
                                 && cur_depth >= proc.last_depth
-                                && lim.check().is_ok()
+                                && (allow_immediate || lim.check().is_ok())
                             {
                                 let progress = match proc.go_mode {
                                     GoMode::Depth(depth) => {
@@ -848,6 +851,7 @@ pub async fn score_all_moves(
     options: EngineOptions,
     app: tauri::AppHandle,
 ) -> Result<Vec<MoveScore>, Error> {
+    info!("[NATIVE] score_all_moves invoked - engine: {}, go_mode: {:?}", engine, go_mode);
     use std::collections::HashMap;
 
     // Determine legal move count from the provided position first

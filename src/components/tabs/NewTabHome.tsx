@@ -26,7 +26,7 @@ export default function NewTabHome({ id }: { id: string }) {
         setTabs((prev: Tab[]) => {
           const tab = prev.find((t) => t.value === id);
           if (!tab) return prev;
-          tab.name = "New Game";
+          tab.name = "New Game"; // This will be updated to show player names when players are set
           tab.type = "play";
           return [...prev];
         });

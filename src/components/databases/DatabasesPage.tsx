@@ -163,7 +163,7 @@ export default function DatabasesPage() {
                   Header={
                     <Group wrap="nowrap" justify="space-between">
                       <Group wrap="nowrap" miw={0}>
-                        <IconDatabase size="1.5rem" />
+                        <IconDatabase size={24} />
                         <Box miw={0}>
                           <Text fw={500}>
                             {item.type === "success" ? item.title : item.error}
@@ -300,7 +300,7 @@ export default function DatabasesPage() {
                           fullWidth
                           variant="default"
                           size="lg"
-                          rightSection={<IconArrowRight size="1rem" />}
+                          rightSection={<IconArrowRight size={16} />}
                         >
                           {t("Databases.Settings.Explore")}
                         </Button>
@@ -330,13 +330,13 @@ export default function DatabasesPage() {
                     <Group>
                       <Button
                         variant="default"
-                        rightSection={<IconPlus size="1rem" />}
+                        rightSection={<IconPlus size={16} />}
                         onClick={async () => {}}
                       >
                         {t("Databases.Settings.AddGames")}
                       </Button>
                       <Button
-                        rightSection={<IconArrowRight size="1rem" />}
+                        rightSection={<IconArrowRight size={16} />}
                         variant="default"
                         loading={exportLoading}
                         onClick={async () => {}}
@@ -457,7 +457,7 @@ function PlayerMerger({
         <Button
           loading={loading}
           onClick={mergePlayers}
-          rightSection={<IconArrowRight size="1rem" />}
+          rightSection={<IconArrowRight size={16} />}
         >
           {t("Databases.Settings.Merge")}
         </Button>

@@ -90,7 +90,7 @@ function Accounts() {
       <AccountCards databases={databases} setDatabases={setDatabases} />
       <Group>
         <Button
-          rightSection={<IconPlus size="1rem" />}
+          rightSection={<IconPlus size={16} />}
           onClick={() => setOpen(true)}
         >
           Add Account

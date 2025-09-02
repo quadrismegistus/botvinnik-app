@@ -8,7 +8,8 @@ import { positionFromFen } from "@/utils/chessops";
 import { parseUci, squareFile, squareRank } from "chessops";
 import { parseSan } from "chessops/san";
 import { unifiedMovesFamily, type UnifiedMove } from "@/state/unifiedMoves";
-import { activeTabAtom, currentEnginePausedAtom, currentGameStateAtom, currentPlayersAtom, lastMovedAtom, currentBotSuggestionAtom } from "@/state/atoms";
+import { getWinChance, normalizeScore } from "@/utils/score";
+import { activeTabAtom, currentEnginePausedAtom, currentGameStateAtom, currentPlayersAtom, lastMovedAtom, currentBotSuggestionAtom, enginesAtom, engineMovesByDepthFamily } from "@/state/atoms";
 import { selectUnifiedMove, computeBotDelay } from "@/utils/bots";
 
 export default function BotService() {
@@ -19,6 +20,7 @@ export default function BotService() {
   const setLastMove = useSetAtom(lastMovedAtom);
   const setBotSuggestion = useSetAtom(currentBotSuggestionAtom);
   // engines no longer needed for unified-only bot
+  const engines = useAtomValue(enginesAtom);
 
   const store = useContext(TreeStateContext)!;
   const root = useStore(store, (s) => s.root);
@@ -29,6 +31,13 @@ export default function BotService() {
 
   const currentNode = useStore(store, (s) => s.currentNode());
   const [pos] = useMemo(() => positionFromFen(currentNode.fen), [currentNode.fen]);
+  const primaryEngineName = useMemo(() => {
+    const loaded = (engines || []).filter((e: any) => e.loaded);
+    return (loaded[0] || engines[0] || ({} as any))?.name || "";
+  }, [engines]);
+  const depthSnapshots = useAtomValue(
+    useMemo(() => engineMovesByDepthFamily({ engine: primaryEngineName, tab: activeTab! }) as any, [primaryEngineName, activeTab])
+  );
 
   const unifiedAtom = useMemo(() => {
     const is960 = headers.variant === "Chess960";
@@ -116,21 +125,44 @@ export default function BotService() {
             }
           } catch {}
 
-          // Depth gating: if skillLevel set, and we have any engine depth data, wait until max depth >= skillLevel
+          // Depth gating: if skillLevel set, wait until we have EXACTLY the requested depth
           // Apply the same behavior in tournament as in regular games; only thinking delay differs
           const skillDepth = (player as any).skillLevel;
           if (typeof skillDepth === 'number') {
-            const depths = list.map((x: any) => (Number.isFinite(x?.depth) ? Number(x.depth) : 0));
-            const maxDepth = depths.reduce((a: number, b: number) => Math.max(a, b), 0);
-            const hasAnyDepth = depths.some((d: number) => d > 0);
-            try { console.info("[BotService] unified status", { items: list.length, maxDepth, hasAnyDepth, skillDepth }); } catch {}
-            if (hasAnyDepth && maxDepth < Math.max(1, Math.min(50, Math.round(skillDepth)))) {
-              return; // wait for deeper analysis only if engine depth exists
+            const target = Math.max(1, Math.min(50, Math.round(skillDepth)));
+            // Check per-depth snapshot presence for exact gating
+            const k = `${currentNode.fen}:`;
+            const depthMap: Map<number, any[]> | undefined = depthSnapshots?.get?.(k);
+            const hasExact = depthMap ? depthMap.has(target) : false;
+            const depths = depthMap ? Array.from(depthMap.keys()) : [];
+            const hasAnyDepth = depths.length > 0;
+            try { console.info("[BotService] unified status", { items: list.length, depths, hasExact, target }); } catch {}
+            if (hasAnyDepth && !hasExact) return;
+            // If we do have the exact snapshot, switch candidate list to that exact depth
+            let exactCandidates: any[] | null = null;
+            if (hasExact) {
+              const exact = depthMap!.get(target) as any[];
+              if (Array.isArray(exact) && exact.length > 0) {
+                // Convert native BestMoves[] into minimal unified candidates
+                const whiteToMove = pos?.turn === 'white';
+                exactCandidates = exact.map((b: any) => {
+                  const cp = Number(((b?.score || {})?.value || {}).Cp ?? 0);
+                  const wcp = whiteToMove ? cp : -cp;
+                  return {
+                    pv: Array.isArray(b?.uciMoves) ? b.uciMoves : (Array.isArray(b?.uci_moves) ? b.uci_moves : []),
+                    winChance: getWinChance(normalizeScore({ type: 'cp', value: wcp } as any, pos?.turn || 'white')),
+                  } as any;
+                });
+              }
             }
           }
-          const choice = selectUnifiedMove(list, (player as any).strategy, (player as any).confThreshold, (player as any).elo);
+          const candidates = (exactCandidates || (unifiedLoadable as any).data || list) as any[];
+          const choice = selectUnifiedMove(candidates as any, (player as any).strategy, (player as any).confThreshold, (player as any).elo);
           if (choice) {
             const pickUciFromChoice = (): string | undefined => {
+              if (typeof (choice as any)?.uci === 'string' && (choice as any).uci.length >= 4) return (choice as any).uci;
+              if (Array.isArray((choice as any)?.uciMoves) && (choice as any).uciMoves[0]) return (choice as any).uciMoves[0];
+              if (Array.isArray((choice as any)?.uci_moves) && (choice as any).uci_moves[0]) return (choice as any).uci_moves[0];
               if (Array.isArray((choice as any).pv) && (choice as any).pv.length > 0) return (choice as any).pv[0];
               // Derive from SAN if PV missing
               try {

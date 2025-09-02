@@ -4,6 +4,7 @@ import { useAtom } from "jotai";
 import { botsAtom, tabsAtom, activeTabAtom } from "@/state/atoms";
 import type { Bot } from "@/utils/bots";
 import { genID } from "@/utils/tabs";
+import { generateTournamentPairings } from "@/utils/tournament";
 import { useEffect, useMemo } from "react";
 
 const searchSchema = z.object({
@@ -35,9 +36,19 @@ function BotTournamentRedirect() {
       navigate({ to: "/bots" });
       return;
     }
+    
+    // Generate deterministic tournament pairings
+    const pairs = generateTournamentPairings(idsArr);
+    const firstPairing = pairs[0];
+    const whiteBot = selected.find(b => b.id === firstPairing.white);
+    const blackBot = selected.find(b => b.id === firstPairing.black);
+    const tabName = whiteBot && blackBot 
+      ? `${whiteBot.name} vs. ${blackBot.name}` 
+      : "Tournament";
+    
     const id = genID();
     sessionStorage.setItem(`tournament-${id}`, JSON.stringify({ botIds: idsArr }));
-    setTabs((prev) => [...prev, { name: "Tournament", value: id, type: "play" } as any]);
+    setTabs((prev) => [...prev, { name: tabName, value: id, type: "play" } as any]);
     setActiveTab(id);
     navigate({ to: "/" });
     // eslint-disable-next-line react-hooks/exhaustive-deps

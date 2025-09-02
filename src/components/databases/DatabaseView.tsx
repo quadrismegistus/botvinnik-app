@@ -23,7 +23,7 @@ function DatabaseView() {
           <Group align="center">
             <Link onClick={() => setDatabase(null)} to={"/databases"}>
               <ActionIcon variant="default">
-                <IconArrowBackUp size="1rem" />
+                <IconArrowBackUp size={16} />
               </ActionIcon>
             </Link>
             <Title>{database.title}</Title>
@@ -38,16 +38,16 @@ function DatabaseView() {
             }}
           >
             <Tabs.List>
-              <Tabs.Tab leftSection={<IconChess size="1rem" />} value="games">
+              <Tabs.Tab leftSection={<IconChess size={16} />} value="games">
                 Games
               </Tabs.Tab>
               {database?.filename !== "botvinnik" && (
-                <Tabs.Tab leftSection={<IconUser size="1rem" />} value="players">
+                <Tabs.Tab leftSection={<IconUser size={16} />} value="players">
                   Players
                 </Tabs.Tab>
               )}
               {database?.filename !== "botvinnik" && (
-                <Tabs.Tab leftSection={<IconTrophy size="1rem" />} value="tournaments">
+                <Tabs.Tab leftSection={<IconTrophy size={16} />} value="tournaments">
                   Tournaments
                 </Tabs.Tab>
               )}

@@ -54,7 +54,7 @@ function AddPuzzle({
           ))}
           {error && (
             <Alert
-              icon={<IconAlertCircle size="1rem" />}
+              icon={<IconAlertCircle size={16} />}
               title="Error"
               color="red"
             >

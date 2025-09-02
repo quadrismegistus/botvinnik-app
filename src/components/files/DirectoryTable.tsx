@@ -370,7 +370,7 @@ function DuePositions({ file }: { file: string }) {
   if (stats.due + stats.unseen === 0) return null;
 
   return (
-    <Badge leftSection={<IconTarget size="1rem" />}>
+    <Badge leftSection={<IconTarget size={16} />}>
       {stats.due + stats.unseen}
     </Badge>
   );

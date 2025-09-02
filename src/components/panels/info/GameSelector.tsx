@@ -163,7 +163,7 @@ function GameRow({
               onClick={() => toggleDelete()}
               variant="outline"
               color="red"
-              size="1rem"
+              size={16}
             >
               <IconX />
             </ActionIcon>
