@@ -14,7 +14,9 @@ mod opening;
 mod pgn;
 mod puzzle;
 
+use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::{fs::create_dir_all, path::Path};
 
@@ -84,6 +86,10 @@ pub struct AppState {
     fide_players: RwLock<Vec<FidePlayer>>,
     engine_processes: DashMap<(String, String), Arc<tokio::sync::Mutex<EngineProcess>>>,
     auth: AuthState,
+    #[derivative(Default(value = "Arc::new(tokio::sync::Mutex::new(None))"))]
+    python_server: Arc<tokio::sync::Mutex<Option<Child>>>,
+    #[derivative(Default(value = "Arc::new(tokio::sync::Mutex::new(None))"))]
+    python_server_port: Arc<tokio::sync::Mutex<Option<u16>>>,
 }
 
 const REQUIRED_DIRS: &[(BaseDirectory, &str)] = &[
@@ -111,6 +117,8 @@ fn main() {
         .commands(tauri_specta::collect_commands!(
             close_splashscreen,
             find_fide_player,
+            start_python_engine_server,
+            stop_python_engine_server,
             get_best_moves,
             score_all_moves,
             analyze_game,
@@ -300,4 +308,128 @@ fn get_bundled_stockfish_path(app: tauri::AppHandle) -> Result<String, crate::er
     }
 
     Err(crate::error::Error::NoMatchFound)
+}
+
+fn get_python_server_script_path(app: &tauri::AppHandle) -> Result<PathBuf, crate::error::Error> {
+    let resource_dir = app.path().resource_dir().map_err(|_| {
+        std::io::Error::new(std::io::ErrorKind::NotFound, "resource_dir not available")
+    })?;
+
+    let relative = std::path::Path::new("resources")
+        .join("python")
+        .join("engine_server.py");
+
+    let full = resource_dir.join(&relative);
+    if full.exists() {
+        return Ok(full);
+    }
+
+    let dev_root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let dev_full = dev_root.join(&relative);
+    if dev_full.exists() {
+        return Ok(dev_full);
+    }
+
+    let explicit_dev_full = dev_root.join("src-tauri").join(&relative);
+    if explicit_dev_full.exists() {
+        return Ok(explicit_dev_full);
+    }
+
+    Err(crate::error::Error::NoMatchFound)
+}
+
+fn resolve_python_executable() -> String {
+    if let Ok(py) = std::env::var("PYTHON") {
+        if !py.is_empty() {
+            return py;
+        }
+    }
+    // Prefer python3 on Unix-like systems
+    if cfg!(target_os = "macos") || cfg!(target_os = "linux") {
+        return String::from("python3");
+    }
+    String::from("python")
+}
+
+#[tauri::command]
+#[specta::specta]
+async fn start_python_engine_server(app: tauri::AppHandle, movetime_ms: Option<u32>) -> Result<u16, crate::error::Error> {
+    // Return existing port if already running
+    {
+        let state = app.state::<AppState>();
+        let mut guard = state.python_server.lock().await;
+        if let Some(child) = guard.as_mut() {
+            if child.try_wait().ok().flatten().is_none() {
+                // still running
+                let port_guard = state.python_server_port.lock().await;
+                if let Some(port) = *port_guard {
+                    return Ok(port);
+                }
+            }
+        }
+    }
+
+    let script = get_python_server_script_path(&app)?;
+    let stockfish_path = get_bundled_stockfish_path(app.clone())?;
+    let python = resolve_python_executable();
+
+    let mut cmd = Command::new(python);
+    cmd.arg(script)
+        .arg("--host")
+        .arg("127.0.0.1")
+        .arg("--port")
+        .arg("8756")
+        .arg("--stockfish")
+        .arg(stockfish_path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+
+    if let Some(ms) = movetime_ms {
+        cmd.arg("--movetimeMs").arg(ms.to_string());
+    }
+
+    let mut child = cmd.spawn()?;
+    let stdout = child.stdout.take().ok_or(crate::error::Error::NoStdout)?;
+    let reader = BufReader::new(stdout);
+
+    // Read first JSON line announcing the listening port
+    let mut port: Option<u16> = None;
+    for line in reader.lines().take(1) {
+        if let Ok(text) = line {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+                if v.get("listening").and_then(|b| b.as_bool()) == Some(true) {
+                    if let Some(p) = v.get("port").and_then(|p| p.as_u64()) {
+                        port = Some(p as u16);
+                    }
+                }
+            }
+        }
+    }
+
+    let port = port.ok_or(crate::error::Error::NoMatchFound)?;
+
+    // Save child and port
+    {
+        let state = app.state::<AppState>();
+        let mut guard = state.python_server.lock().await;
+        *guard = Some(child);
+        let mut pguard = state.python_server_port.lock().await;
+        *pguard = Some(port);
+    }
+
+    Ok(port)
+}
+
+#[tauri::command]
+#[specta::specta]
+async fn stop_python_engine_server(app: tauri::AppHandle) -> Result<(), crate::error::Error> {
+    let state = app.state::<AppState>();
+    let mut guard = state.python_server.lock().await;
+    if let Some(child) = guard.as_mut() {
+        let _ = child.kill();
+    }
+    *guard = None;
+    let mut pguard = state.python_server_port.lock().await;
+    *pguard = None;
+    Ok(())
 }
